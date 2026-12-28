@@ -29,7 +29,6 @@ const platform = vi.hoisted(() => ({
   token: 'token' as string | null,
   supported: false,
   available: false,
-  premium: true,
   ios: false,
   android: false,
 }));
@@ -71,7 +70,7 @@ vi.mock('@/context/AuthContext', () => ({
 
 vi.mock('@/utils/access', () => ({
   getSignedInToken: () => platform.token,
-  isCustomTranslatorAllowed: () => platform.premium,
+  isCustomTranslatorAllowed: () => true,
   isSelfHosted: () => false,
 }));
 
@@ -121,7 +120,6 @@ beforeEach(() => {
   platform.token = 'token';
   platform.supported = false;
   platform.available = false;
-  platform.premium = true;
   platform.ios = false;
   platform.android = false;
   mocks.getLookupApps.mockReset().mockResolvedValue([]);
@@ -483,8 +481,7 @@ describe('CustomDictionaries — Readest Cloud AI', () => {
   it.each([
     [BUILTIN_PROVIDER_IDS.xray, /without spoilers, using Readest Cloud AI\./],
     [BUILTIN_PROVIDER_IDS.context, /in your translation target language, using Readest Cloud AI\./],
-  ])('%s can be switched on without premium or an AI translator', (id, description) => {
-    platform.premium = false;
+  ])('%s can be switched on without an AI translator', (id, description) => {
     seedSettings(only(id));
     const { container } = render(<CustomDictionaries onBack={() => {}} />);
     expect(getToggles(container)[0]!.disabled).toBe(false);
@@ -497,7 +494,6 @@ describe('CustomDictionaries — Readest Cloud AI', () => {
     BUILTIN_PROVIDER_IDS.xray,
     BUILTIN_PROVIDER_IDS.context,
   ])('%s asks a reader to sign in to use it', (id) => {
-    platform.premium = false;
     platform.token = null;
     seedSettings(only(id));
     const { container } = render(<CustomDictionaries onBack={() => {}} />);
@@ -530,15 +526,12 @@ describe('CustomDictionaries — context dictionary (#5544)', () => {
     expect(screen.queryByRole('combobox', { name: 'AI Service' })).toBeNull();
   });
 
-  it("asks Readest Cloud, not the reader's own translator, without premium", () => {
-    platform.premium = false;
+  it('offers a reader-owned translator on the free plan', () => {
     useCustomTranslatorStore.setState({ translators: [llm('a')], loaded: true });
     seedSettings(contextSettings);
     render(<CustomDictionaries onBack={() => {}} />);
-    expect(screen.queryByRole('combobox', { name: 'AI Service' })).toBeNull();
-    expect(
-      screen.getByText(/in your translation target language, using Readest Cloud AI\./),
-    ).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'AI Service' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'LLM a' })).toBeTruthy();
   });
 
   it('saves custom dictionary instructions and an output limit independently of translation', async () => {

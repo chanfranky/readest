@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
-  allowed: true,
   own: [] as { id: string; type: string }[],
   xray: undefined as { id: string } | undefined,
   chosen: undefined as string | undefined,
 }));
 vi.mock('@/utils/access', () => ({
   getSignedInToken: () => 'token',
-  isCustomTranslatorAllowed: () => state.allowed,
+  isCustomTranslatorAllowed: () => true,
 }));
 vi.mock('@/store/customTranslatorStore', () => ({ getLLMTranslators: () => state.own }));
 vi.mock('@/services/dictionaries/providers/contextProvider', () => ({
@@ -25,7 +24,6 @@ import { getSpeakerAI } from '@/services/tts/speakerAI';
 
 describe('the AI service asked who speaks', () => {
   beforeEach(() => {
-    state.allowed = true;
     state.own = [
       { id: 'phone', type: 'apple-intelligence' },
       { id: 'one', type: 'openai-compatible' },
@@ -54,11 +52,8 @@ describe('the AI service asked who speaks', () => {
     expect(getSpeakerAI()?.id).toBe('one');
   });
 
-  test('is none without an own one, or without the plan for it', () => {
+  test('is none without an own OpenAI-compatible service', () => {
     state.own = [{ id: 'phone', type: 'apple-intelligence' }];
-    expect(getSpeakerAI()).toBeUndefined();
-    state.own = [{ id: 'one', type: 'openai-compatible' }];
-    state.allowed = false;
     expect(getSpeakerAI()).toBeUndefined();
   });
 });

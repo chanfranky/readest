@@ -138,34 +138,35 @@ beforeEach(() => {
   }));
 });
 
-describe('premium gates of user-configured endpoints while the session cannot refresh', () => {
-  it('keeps the Context Dictionary for the signed-in premium account', async () => {
+describe('user-configured endpoints while the session cannot refresh', () => {
+  it('uses the Context Dictionary with a premium account', async () => {
     localStorage.setItem('token', storedToken('pro'));
     await lookupBank();
     expect(mocks.lookupInContext).toHaveBeenCalled();
   });
 
-  it('keeps vocabulary AI hints for the signed-in premium account', async () => {
+  it('offers vocabulary AI hints with a premium account', async () => {
     localStorage.setItem('token', storedToken('pro'));
     expect(await canAskAIForHint()).toBe(true);
   });
 
-  it('keeps Custom TTS for the signed-in premium account', async () => {
+  it('uses Custom TTS with a premium account', async () => {
     localStorage.setItem('token', storedToken('pro'));
     expect(await customTTSReady()).toBe(true);
   });
 
-  it('keeps them closed for a free account', async () => {
+  it('uses the reader-owned endpoints on a free account', async () => {
     localStorage.setItem('token', storedToken('free'));
-    expect(await lookupBank()).toEqual({ ok: false, reason: 'unsupported' });
-    expect(mocks.lookupInContext).not.toHaveBeenCalled();
-    expect(await canAskAIForHint()).toBe(false);
-    expect(await customTTSReady()).toBe(false);
+    await lookupBank();
+    expect(mocks.lookupInContext).toHaveBeenCalled();
+    expect(await canAskAIForHint()).toBe(true);
+    expect(await customTTSReady()).toBe(true);
   });
 
-  it('keeps them closed once signed out', async () => {
-    expect(await lookupBank()).toEqual({ ok: false, reason: 'unsupported' });
-    expect(await canAskAIForHint()).toBe(false);
-    expect(await customTTSReady()).toBe(false);
+  it('uses local endpoints without an account', async () => {
+    await lookupBank();
+    expect(mocks.lookupInContext).toHaveBeenCalled();
+    expect(await canAskAIForHint()).toBe(true);
+    expect(await customTTSReady()).toBe(true);
   });
 });

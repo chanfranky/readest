@@ -78,9 +78,7 @@ describe('self-hosted deployments', () => {
   });
 });
 
-// Custom translators (the user's own LLM endpoint or DeepL key) are premium.
-// The reader decides from the session token alone, so a signed-out reader is
-// locked unless the deployment is self-hosted.
+// Custom translators use the reader's own endpoint or DeepL key.
 describe('isCustomTranslatorAllowed', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -94,15 +92,15 @@ describe('isCustomTranslatorAllowed', () => {
     expect(isCustomTranslatorAllowed(mockToken({ customization_purchased: true }))).toBe(true);
   });
 
-  it('denies a free user and a storage-only buyer', () => {
-    expect(isCustomTranslatorAllowed(mockToken({ plan: 'free' }))).toBe(false);
+  it('allows free users and storage-only buyers to use their own translator', () => {
+    expect(isCustomTranslatorAllowed(mockToken({ plan: 'free' }))).toBe(true);
     expect(
       isCustomTranslatorAllowed(mockToken({ plan: 'free', storage_purchased_bytes: 1e9 })),
-    ).toBe(false);
+    ).toBe(true);
   });
 
-  it('denies a signed-out reader', () => {
-    expect(isCustomTranslatorAllowed(null)).toBe(false);
+  it('allows a signed-out reader to use a locally configured endpoint', () => {
+    expect(isCustomTranslatorAllowed(null)).toBe(true);
   });
 
   it('allows a signed-out reader on a self-hosted deployment', () => {

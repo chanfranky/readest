@@ -179,17 +179,14 @@ describe('OpenAICompatibleSpeechProvider', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('queries no service without premium', async () => {
-    allowed = false;
-    expect(await provider.getAllVoices()).toEqual([]);
-    expect(fetchMock).not.toHaveBeenCalled();
+  it('queries the configured service without a Readest subscription', async () => {
+    expect((await provider.getAllVoices()).length).toBeGreaterThan(0);
+    expect(fetchMock).toHaveBeenCalled();
   });
 
-  it('is unavailable without premium or without services', async () => {
+  it('is unavailable only when there are no configured services', async () => {
     expect(await provider.init()).toBe(true);
-    allowed = false;
-    expect(await provider.init()).toBe(false);
-    allowed = true;
+    expect(await provider.init()).toBe(true);
     services = [];
     expect(await provider.init()).toBe(false);
   });

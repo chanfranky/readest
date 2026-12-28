@@ -34,6 +34,26 @@ const service: CustomTTSService = {
 afterEach(cleanup);
 
 describe('CustomTTSServiceEditor', () => {
+  it('saves local service settings and allows testing the reader-owned endpoint', () => {
+    const onBack = vi.fn();
+    render(<CustomTTSServiceEditor onBack={onBack} />);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Local Kokoro' } });
+    fireEvent.change(screen.getByLabelText('Base URL'), {
+      target: { value: 'http://127.0.0.1:8880/v1' },
+    });
+    fireEvent.change(screen.getByLabelText('Model'), { target: { value: 'kokoro' } });
+
+    expect((screen.getByRole('button', { name: 'Test' }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(store.addService).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Local Kokoro', baseUrl: 'http://127.0.0.1:8880/v1' }),
+    );
+    expect(onBack).toHaveBeenCalled();
+  });
+
   it('saves a cleared API key as empty, so other devices drop it too', () => {
     render(<CustomTTSServiceEditor service={service} onBack={vi.fn()} />);
     fireEvent.change(screen.getByLabelText('API Key'), { target: { value: '' } });

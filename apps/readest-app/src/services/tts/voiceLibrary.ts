@@ -25,15 +25,13 @@ export interface VoiceLibrary {
 export const loadVoiceLibrary = async ({
   appService,
   customServices,
-  customAllowed,
 }: {
   appService: AppService | null;
   customServices: () => CustomTTSService[];
-  customAllowed: boolean;
 }): Promise<VoiceLibrary> => {
   const edge = new EdgeSpeechProvider();
   const readest = new ReadestVoiceProvider();
-  const custom = new OpenAICompatibleSpeechProvider(customServices, async () => customAllowed);
+  const custom = new OpenAICompatibleSpeechProvider(customServices, async () => true);
   const web = new WebSpeechClient();
   const native =
     appService?.isAndroidApp || appService?.isIOSApp || appService?.isLinuxApp

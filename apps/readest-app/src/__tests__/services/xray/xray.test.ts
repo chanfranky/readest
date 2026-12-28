@@ -10,7 +10,6 @@ const h = vi.hoisted(() => ({
   // What getAccessToken waits for, as a session refresh would.
   sessionWait: Promise.resolve(),
   selfHosted: false,
-  premium: true,
   onDevice: false,
   spoilerFree: true,
   targetLang: 'de',
@@ -27,7 +26,7 @@ vi.mock('@/utils/access', () => ({
     return h.sessionLost ? null : h.token;
   },
   getSignedInToken: () => h.token,
-  isCustomTranslatorAllowed: (token: string | null) => !!token && h.premium,
+  isCustomTranslatorAllowed: () => true,
   isSelfHosted: () => h.selfHosted,
 }));
 vi.mock('@/services/translators/custom/openaiCompatible', async (importOriginal) => ({
@@ -140,7 +139,6 @@ beforeEach(async () => {
   h.sessionLost = false;
   h.sessionWait = Promise.resolve();
   h.selfHosted = false;
-  h.premium = true;
   h.onDevice = false;
   h.spoilerFree = true;
   h.targetLang = 'de';
@@ -1477,7 +1475,6 @@ describe('updateXRay', () => {
     const asked = () => h.generateChatText.mock.calls[0]![0];
 
     it("asks Readest Cloud's AI for a reader without an AI of their own", async () => {
-      h.premium = false;
       h.generateChatText.mockResolvedValue(reply(entity('Anna', 'Anna met Boris in Kazan.')));
       h.location = pageAt(1);
       await updateXRay(BOOK);
@@ -1495,7 +1492,6 @@ describe('updateXRay', () => {
     it('asks it at a full address on a dev server too', async () => {
       vi.stubEnv('NODE_ENV', 'development');
       vi.stubEnv('NEXT_PUBLIC_APP_PLATFORM', 'web');
-      h.premium = false;
       h.generateChatText.mockResolvedValue(reply(entity('Anna', 'Anna met Boris in Kazan.')));
       h.location = pageAt(1);
       await updateXRay(BOOK);
@@ -1503,7 +1499,7 @@ describe('updateXRay', () => {
       expect(asked().baseUrl).toBe(`${window.location.origin}/api/ai`);
     });
 
-    it('asks it for a premium reader with no AI translator', async () => {
+    it('asks it for a reader with no AI translator', async () => {
       useCustomTranslatorStore.setState({ translators: [] });
       h.generateChatText.mockResolvedValue(reply(entity('Anna', 'Anna met Boris in Kazan.')));
       h.location = pageAt(1);
@@ -1511,7 +1507,7 @@ describe('updateXRay', () => {
       expect(asked().id).toBe('readest-cloud');
     });
 
-    it("asks the reader's own AI translator where their plan allows it", async () => {
+    it("asks the reader's own AI translator on the free plan", async () => {
       h.generateChatText.mockResolvedValue(reply(entity('Anna', 'Anna met Boris in Kazan.')));
       h.location = pageAt(1);
       await updateXRay(BOOK);
@@ -1529,7 +1525,6 @@ describe('updateXRay', () => {
 
     it('asks nothing signed out, or self-hosted without an AI translator', async () => {
       h.location = pageAt(2);
-      h.premium = false;
       h.token = null;
       await updateXRay(BOOK);
       h.token = 'token';
@@ -1540,7 +1535,6 @@ describe('updateXRay', () => {
     });
 
     it("says when the week's calls are used up", async () => {
-      h.premium = false;
       h.generateChatText.mockRejectedValue(
         Object.assign(new Error('Payment Required'), { statusCode: 402 }),
       );
@@ -1562,7 +1556,6 @@ describe('updateXRay', () => {
     });
 
     it('can be stopped while it waits for a session', async () => {
-      h.premium = false;
       let release!: () => void;
       h.sessionWait = new Promise<void>((resolve) => (release = resolve));
       h.location = pageAt(1);
@@ -1602,7 +1595,6 @@ describe('updateXRay', () => {
     expect(await lookUp('Zoe')).toEqual({ ok: false, reason: 'empty' });
     expect(h.generateChatText).toHaveBeenCalledTimes(1);
     h.token = null;
-    h.premium = false;
     expect(await lookUp('anna')).toEqual({ ok: false, reason: 'unsupported' });
   });
 

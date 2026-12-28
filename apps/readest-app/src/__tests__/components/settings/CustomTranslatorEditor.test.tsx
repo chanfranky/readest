@@ -67,6 +67,23 @@ afterEach(() => {
 });
 
 describe('adding an AI service', () => {
+  it('saves the local configuration and allows testing the reader-owned endpoint', async () => {
+    render(<CustomTranslatorEditor parentLabel='' targetLang='en' onBack={() => {}} />);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Mine' } });
+    fireEvent.change(screen.getByLabelText('Model'), { target: { value: 'm' } });
+
+    expect((screen.getByRole('button', { name: 'Test' }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(saveCustomTranslators).toHaveBeenCalled());
+    expect(useCustomTranslatorStore.getState().translators[0]).toMatchObject({
+      name: 'Mine',
+      model: 'm',
+    });
+  });
+
   it("leaves a reader who asked Readest Cloud's AI on it, with their other settings", async () => {
     expect(asked()).toEqual(['Readest Cloud AI', 'Readest Cloud AI']);
     await add();

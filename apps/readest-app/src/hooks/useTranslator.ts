@@ -28,7 +28,6 @@ import {
   useCustomTranslatorStore,
 } from '@/store/customTranslatorStore';
 import { isCustomTranslatorName } from '@/services/translators/custom';
-import { isCustomTranslatorAllowed } from '@/utils/access';
 import { useTranslation } from './useTranslation';
 
 // A translation popup remounts for every lookup. Warn once per session.
@@ -77,10 +76,7 @@ export function useTranslator({
   }, [bookHash]);
 
   useEffect(() => {
-    const hasPremium = isCustomTranslatorAllowed(token);
-    const availableTranslators = translators.filter((t) =>
-      isTranslatorAvailable(t, !!token, hasPremium),
-    );
+    const availableTranslators = translators.filter((t) => isTranslatorAvailable(t, !!token, true));
     const selectedTranslator =
       availableTranslators.find((t) => t.name === provider) || availableTranslators[0]!;
     const selectedProviderName = selectedTranslator.name as TranslatorName;

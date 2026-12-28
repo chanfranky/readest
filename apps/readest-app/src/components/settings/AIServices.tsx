@@ -7,7 +7,7 @@ import {
   ensureCustomTranslatorsLoaded,
   useCustomTranslatorStore,
 } from '@/store/customTranslatorStore';
-import { isCustomTranslatorAllowed, isSelfHosted } from '@/utils/access';
+import { isSelfHosted } from '@/utils/access';
 import { getTargetLang } from '@/utils/misc';
 import { navigateToLogin, navigateToProfile } from '@/utils/nav';
 import { BoxedList, NavigationRow, Tips } from './primitives';
@@ -21,8 +21,8 @@ type Editing = string | null | undefined;
 /**
  * The AI services that features ask: Readest Cloud's, which comes with an
  * account and answers the Context Dictionary and X-Ray, and the reader's own,
- * which translate too. Their own are premium, and are stored and synced as
- * custom translators, which they were before they had this page.
+ * which translate too. The reader's own endpoints are called directly and
+ * stored as custom translators.
  */
 const AIServices: React.FC<{ parentLabel: string; onBack: () => void }> = ({
   parentLabel,
@@ -31,12 +31,11 @@ const AIServices: React.FC<{ parentLabel: string; onBack: () => void }> = ({
   const _ = useTranslation();
   const router = useAppRouter();
   const { envConfig } = useEnv();
-  const { token, user } = useAuth();
-  const allowed = isCustomTranslatorAllowed(token);
+  const { user } = useAuth();
   const hasCloud = !isSelfHosted();
   const [editing, setEditing] = useState<Editing>(undefined);
   const services = useCustomTranslatorStore((s) => s.translators).filter(
-    (t) => allowed && !t.deletedAt && t.type !== 'deepl',
+    (t) => !t.deletedAt && t.type !== 'deepl',
   );
   // The account page has the week's AI credits, and the plans.
   const openAccount = () => (user ? navigateToProfile(router) : navigateToLogin(router));
@@ -90,21 +89,11 @@ const AIServices: React.FC<{ parentLabel: string; onBack: () => void }> = ({
                 onClick={() => setEditing(s.id)}
               />
             ))}
-            {!allowed && (
-              <NavigationRow
-                title={_('Add AI Service')}
-                status={_('Use AI models with your own API key')}
-                badge={_('Premium')}
-                onClick={openAccount}
-              />
-            )}
           </BoxedList>
         )}
-        {allowed && (
-          <div className='grid grid-cols-1'>
-            <AddButton label={_('Add AI Service')} onClick={() => setEditing(null)} />
-          </div>
-        )}
+        <div className='grid grid-cols-1'>
+          <AddButton label={_('Add AI Service')} onClick={() => setEditing(null)} />
+        </div>
       </div>
       <Tips>
         {hasCloud && (

@@ -42,10 +42,9 @@ vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ token: mockToken }),
 }));
 
-// The mock tokens are not JWTs, so stand in for the premium check.
 vi.mock('@/utils/access', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/access')>()),
-  isCustomTranslatorAllowed: (token: string | null) => token === 'premium-token',
+  isCustomTranslatorAllowed: () => true,
 }));
 
 vi.mock('@/store/settingsStore', () => ({
@@ -250,16 +249,13 @@ describe('TranslatorPopup provider list', () => {
   beforeEach(() => {
     mockTranslate.mockReset().mockResolvedValue(['译文']);
     mockTranslator = { name: 'azure', label: 'Azure Translator' };
-    mockTranslators = [
-      mockTranslator,
-      { name: 'custom:x', label: 'Ollama', premiumRequired: true },
-    ];
+    mockTranslators = [mockTranslator, { name: 'custom:x', label: 'Ollama' }];
   });
 
-  it('relabels custom translators when the session gains premium', async () => {
+  it('keeps custom translators available on a free account', async () => {
     mockToken = 'readest-token';
     const { rerender } = await renderPopup();
-    expect(await screen.findByRole('option', { name: 'Ollama (Premium)' })).toBeTruthy();
+    expect(await screen.findByRole('option', { name: 'Ollama' })).toBeTruthy();
 
     mockToken = 'premium-token';
     const { default: TranslatorPopup } = await import(

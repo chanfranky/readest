@@ -51,7 +51,6 @@ import { CachingProvider, type SectionMark } from './providers/cache';
 import { ReadestVoiceProvider } from './providers/readest';
 import { OpenAICompatibleSpeechProvider } from './providers/openaiCompatible';
 import type { CustomTTSService } from '@/types/customTTS';
-import { getSignedInToken, isCustomTTSAllowed } from '@/utils/access';
 import { SectionTimeline, TimelineSentence } from './SectionTimeline';
 import { estimateSentenceSeconds, hydrateProvisionalDurations } from './ttsDuration';
 import {
@@ -499,7 +498,7 @@ export class TTSController extends EventTarget {
     );
     const customProvider = new OpenAICompatibleSpeechProvider(
       () => this.#customTTSServices(),
-      async () => isCustomTTSAllowed(getSignedInToken()),
+      async () => true,
     );
     this.ttsCustomClient = new BufferedTTSClient(
       cacheStore ? new CachingProvider(customProvider, cacheStore) : customProvider,

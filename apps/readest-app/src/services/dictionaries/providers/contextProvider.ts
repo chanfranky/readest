@@ -2,18 +2,13 @@
  * Built-in AI context dictionary (#5544).
  *
  * Explains the selection as it is used in its passage, through one of the
- * user's OpenAI-compatible custom translators where their plan allows it,
- * otherwise through Readest Cloud's AI for a signed-in reader. With neither,
+ * user's OpenAI-compatible custom translators when configured, otherwise
+ * through Readest Cloud's AI for a signed-in reader. With neither,
  * the provider is unsupported (its card hidden).
  */
 import i18n from '@/i18n/i18n';
 import { getAPIBaseUrl } from '@/services/environment';
-import {
-  getAccessToken,
-  getSignedInToken,
-  isCustomTranslatorAllowed,
-  isSelfHosted,
-} from '@/utils/access';
+import { getAccessToken, getSignedInToken, isSelfHosted } from '@/utils/access';
 import { getTargetLang } from '@/utils/misc';
 import { findTranslationPrompt, getLLMTranslators } from '@/store/customTranslatorStore';
 import { parseNoteMarkdown } from '@/app/reader/utils/noteMarkdown';
@@ -29,13 +24,12 @@ const _ = (key: string, options?: Record<string, string>) =>
 export const READEST_CLOUD_AI = 'readest-cloud';
 
 /**
- * The AI services X-Ray and the Context Dictionary can ask, for an account:
- * Readest Cloud's when signed in, then the reader's own where their plan
- * allows them.
+ * The AI services X-Ray and the Context Dictionary can ask Readest Cloud when
+ * signed in, and can use the reader's own configured services directly.
  */
 export const getAIServices = (token = getSignedInToken()): { id: string; name: string }[] => [
   ...(token && !isSelfHosted() ? [{ id: READEST_CLOUD_AI, name: _('Readest Cloud AI') }] : []),
-  ...(isCustomTranslatorAllowed(token) ? getLLMTranslators() : []),
+  ...getLLMTranslators(),
 ];
 
 /**

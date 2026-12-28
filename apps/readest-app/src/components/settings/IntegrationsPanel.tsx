@@ -180,27 +180,23 @@ const IntegrationsPanel: React.FC = () => {
       .then((s) => setICloudAvailable(!!s.available && !!s.documentsPath))
       .catch(() => setICloudAvailable(false));
   }, []);
-  // Third-party cloud sync will be a premium feature (any paid plan), but it is
-  // temporarily UNGATED while the feature stabilises — `isCloudSyncAllowed`
-  // returns true for every plan until `CLOUD_SYNC_REQUIRES_PREMIUM` is flipped
-  // back on. The `?? 'free'` keeps the (re-gated) loading state non-premium.
+  // Third-party cloud providers use the reader's own account and credentials.
   const { userProfilePlan, customizationPurchased } = useQuotaStats();
-  const isCloudSyncPremium = isCloudSyncAllowed(userProfilePlan ?? 'free', customizationPurchased);
+  const thirdPartySyncAvailable = isCloudSyncAllowed(
+    userProfilePlan ?? 'free',
+    customizationPurchased,
+  );
   const premiumBadge = shouldShowCloudProviderBadge({
     signedIn: !!user,
     planLoading: userProfilePlan === undefined,
-    isPremium: isCloudSyncPremium,
+    isPremium: thirdPartySyncAvailable,
   })
     ? _('Premium')
     : undefined;
 
   const [subPage, setSubPage] = useState<SubPage>(null);
-  // Signed out goes straight to sign-in: /user would show "Loading profile..."
-  // before bouncing to /auth (#7755).
-  const openPremiumProvider = (page: SubPage) => {
-    if (isCloudSyncPremium) setSubPage(page);
-    else if (user) navigateToProfile(router);
-    else navigateToLogin(router);
+  const openCloudProviderSettings = (page: SubPage) => {
+    setSubPage(page);
   };
   const flowConnectors = useFlowConnectors();
   const flowState = useFlowState();
@@ -234,21 +230,6 @@ const IntegrationsPanel: React.FC = () => {
   // stick to the next open. Recognised values match the SubPage union.
   useEffect(() => {
     if (!requestedSubPage) return;
-    const isCloudRequest =
-      requestedSubPage === 'webdav' ||
-      requestedSubPage === 'gdrive' ||
-      requestedSubPage === 's3' ||
-      requestedSubPage === 'onedrive' ||
-      requestedSubPage === 'icloud' ||
-      requestedSubPage === 'dropbox' ||
-      requestedSubPage === 'cloudsync';
-    // Cloud-sync sub-pages are premium-gated. If the plan is still loading, wait
-    // (don't consume the request); once known, only honor it for paid plans.
-    if (isCloudRequest && !isCloudSyncPremium) {
-      if (userProfilePlan === undefined) return;
-      setRequestedSubPage(null);
-      return;
-    }
     if (
       requestedSubPage === 'kosync' ||
       requestedSubPage === 'bookorbit' ||
@@ -276,7 +257,7 @@ const IntegrationsPanel: React.FC = () => {
       setSubPage('gdrive');
     }
     setRequestedSubPage(null);
-  }, [requestedSubPage, setRequestedSubPage, isCloudSyncPremium, userProfilePlan]);
+  }, [requestedSubPage, setRequestedSubPage]);
 
   // Sub-page wrapper matches the list-view's `my-4 w-full` so the
   // SubPageHeader's "Integrations" label lands at the exact same Y position
@@ -886,9 +867,8 @@ const IntegrationsPanel: React.FC = () => {
               onOpen={() => (user ? setSubPage('readest-cloud') : navigateToLogin(router))}
               toggleLabel={_('Sync with Readest Cloud')}
             />
-            {/* Third-party providers are premium: every row carries the tier
-                badge; on a free plan the checkbox is disabled and opening a
-                row routes to the upgrade page instead of the config sub-page. */}
+            {/* The provider settings remain visible. The plan check below
+                still controls whether an account can activate cloud sync. */}
             {(appService?.isDesktopApp ||
               appService?.isAndroidApp ||
               appService?.isIOSApp ||
@@ -901,12 +881,12 @@ const IntegrationsPanel: React.FC = () => {
                 badge={premiumBadge}
                 checked={!!settings.googleDrive?.enabled}
                 canToggle={canToggleCloudProvider({
-                  isPremium: isCloudSyncPremium,
+                  isPremium: thirdPartySyncAvailable,
                   isConfigured: gdriveConfigured,
                   isEnabled: !!settings.googleDrive?.enabled,
                 })}
                 onToggle={(next) => toggleCloudProvider('gdrive', next)}
-                onOpen={() => openPremiumProvider('gdrive')}
+                onOpen={() => openCloudProviderSettings('gdrive')}
                 toggleLabel={_('Sync with Google Drive')}
               />
             )}
@@ -917,12 +897,12 @@ const IntegrationsPanel: React.FC = () => {
               badge={premiumBadge}
               checked={!!settings.webdav?.enabled}
               canToggle={canToggleCloudProvider({
-                isPremium: isCloudSyncPremium,
+                isPremium: thirdPartySyncAvailable,
                 isConfigured: webdavConfigured,
                 isEnabled: !!settings.webdav?.enabled,
               })}
               onToggle={(next) => toggleCloudProvider('webdav', next)}
-              onOpen={() => openPremiumProvider('webdav')}
+              onOpen={() => openCloudProviderSettings('webdav')}
               toggleLabel={_('Sync with WebDAV')}
             />
             <CloudProviderRow
@@ -932,12 +912,12 @@ const IntegrationsPanel: React.FC = () => {
               badge={premiumBadge}
               checked={!!settings.s3?.enabled}
               canToggle={canToggleCloudProvider({
-                isPremium: isCloudSyncPremium,
+                isPremium: thirdPartySyncAvailable,
                 isConfigured: s3Configured,
                 isEnabled: !!settings.s3?.enabled,
               })}
               onToggle={(next) => toggleCloudProvider('s3', next)}
-              onOpen={() => openPremiumProvider('s3')}
+              onOpen={() => openCloudProviderSettings('s3')}
               toggleLabel={_('Sync with S3')}
             />
             {(appService?.isDesktopApp ||
@@ -952,12 +932,12 @@ const IntegrationsPanel: React.FC = () => {
                 badge={premiumBadge}
                 checked={!!settings.onedrive?.enabled}
                 canToggle={canToggleCloudProvider({
-                  isPremium: isCloudSyncPremium,
+                  isPremium: thirdPartySyncAvailable,
                   isConfigured: onedriveConfigured,
                   isEnabled: !!settings.onedrive?.enabled,
                 })}
                 onToggle={(next) => toggleCloudProvider('onedrive', next)}
-                onOpen={() => openPremiumProvider('onedrive')}
+                onOpen={() => openCloudProviderSettings('onedrive')}
                 toggleLabel={_('Sync with OneDrive')}
               />
             )}
@@ -968,12 +948,12 @@ const IntegrationsPanel: React.FC = () => {
               badge={premiumBadge}
               checked={!!settings.dropbox?.enabled}
               canToggle={canToggleCloudProvider({
-                isPremium: isCloudSyncPremium,
+                isPremium: thirdPartySyncAvailable,
                 isConfigured: dropboxConfigured,
                 isEnabled: !!settings.dropbox?.enabled,
               })}
               onToggle={(next) => toggleCloudProvider('dropbox', next)}
-              onOpen={() => openPremiumProvider('dropbox')}
+              onOpen={() => openCloudProviderSettings('dropbox')}
               toggleLabel={_('Sync with Dropbox')}
             />
             {(appService?.isIOSApp || appService?.isMacOSApp) && (
@@ -984,12 +964,12 @@ const IntegrationsPanel: React.FC = () => {
                 badge={premiumBadge}
                 checked={!!settings.icloud?.enabled}
                 canToggle={canToggleCloudProvider({
-                  isPremium: isCloudSyncPremium,
+                  isPremium: thirdPartySyncAvailable,
                   isConfigured: icloudAvailable,
                   isEnabled: !!settings.icloud?.enabled,
                 })}
                 onToggle={(next) => toggleCloudProvider('icloud', next)}
-                onOpen={() => openPremiumProvider('icloud')}
+                onOpen={() => openCloudProviderSettings('icloud')}
                 toggleLabel={_('Sync with iCloud')}
               />
             )}
@@ -1106,7 +1086,7 @@ interface CloudProviderRowProps {
   status: string;
   /** This provider syncs the library. */
   checked: boolean;
-  /** Can be toggled inline (configured, and allowed by the plan). */
+  /** Can be toggled inline when configured on this device. */
   canToggle: boolean;
   onToggle: (next: boolean) => void;
   onOpen: () => void;

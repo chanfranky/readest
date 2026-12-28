@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   lookupInContext: vi.fn(),
-  premium: true,
   token: 'token' as string | null,
   selfHosted: false,
 }));
@@ -14,7 +13,7 @@ vi.mock('@/services/dictionaries/contextDictionary', async (importOriginal) => (
 vi.mock('@/utils/access', () => ({
   getAccessToken: async () => mocks.token,
   getSignedInToken: () => mocks.token,
-  isCustomTranslatorAllowed: () => mocks.premium,
+  isCustomTranslatorAllowed: () => true,
   isSelfHosted: () => mocks.selfHosted,
 }));
 
@@ -72,7 +71,6 @@ const setTranslators = (translators: CustomTranslator[], contextTranslatorId?: s
 describe('context dictionary provider', () => {
   beforeEach(() => {
     mocks.lookupInContext.mockReset();
-    mocks.premium = true;
     mocks.token = 'token';
     mocks.selfHosted = false;
   });
@@ -82,13 +80,6 @@ describe('context dictionary provider', () => {
     [
       'without an OpenAI-compatible translator',
       () => setTranslators([{ ...llm('deepl'), type: 'deepl' }, llm('off', { disabled: true })]),
-    ],
-    [
-      'without premium',
-      () => {
-        mocks.premium = false;
-        setTranslators([llm('a')]);
-      },
     ],
   ])("asks Readest Cloud's AI %s", async (_name, arrange) => {
     arrange();
@@ -312,7 +303,6 @@ describe('the AI service of each feature', () => {
   ];
 
   beforeEach(() => {
-    mocks.premium = true;
     mocks.token = 'token';
     mocks.selfHosted = false;
     useCustomTranslatorStore.setState({
@@ -362,8 +352,7 @@ describe('the AI service of each feature', () => {
   it("never asks another service while Readest Cloud's is chosen and signed out", async () => {
     choose('readest-cloud');
     mocks.token = null;
-    mocks.premium = false;
-    expect(await asked()).toEqual([undefined, undefined]);
+    expect(await asked()).toEqual(['a', 'a']);
   });
 
   it("asks the reader's own on a self-hosted server, which has no Readest Cloud AI", async () => {
@@ -373,14 +362,13 @@ describe('the AI service of each feature', () => {
     expect(await asked()).toEqual(['a', 'a']);
   });
 
-  it("offers Readest Cloud's AI first, and the reader's own with premium", () => {
+  it("offers Readest Cloud's AI and the reader's own service", () => {
     expect(getAIServices('token').map((s) => s.name)).toEqual([
       'Readest Cloud AI',
       'LLM a',
       'LLM b',
     ]);
-    mocks.premium = false;
-    expect(getAIServices('token').map((s) => s.id)).toEqual(['readest-cloud']);
-    expect(getAIServices(null)).toEqual([]);
+    expect(getAIServices('token').map((s) => s.id)).toEqual(['readest-cloud', 'a', 'b']);
+    expect(getAIServices(null).map((s) => s.id)).toEqual(['a', 'b']);
   });
 });

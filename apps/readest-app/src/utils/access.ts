@@ -52,10 +52,8 @@ export const isEmailInPlan = (plan: UserPlan, customizationPurchased: boolean): 
   isCustomizationAllowed(plan, customizationPurchased);
 
 /**
- * Plans that include third-party cloud sync (WebDAV / Google Drive): any paid
- * plan — Plus, Pro, and Lifetime (`purchase`). Free users see an upgrade prompt
- * in Settings and the reader's auto-sync stays off, so syncing to a personal
- * cloud is a premium feature.
+ * Historical paid-plan mapping for third-party cloud sync. User-managed cloud
+ * backends no longer require a Readest plan; Readest Cloud has its own checks.
  */
 export const CLOUD_SYNC_PLANS: readonly UserPlan[] = ['plus', 'pro', 'purchase'];
 
@@ -63,20 +61,14 @@ export const isCloudSyncInPlan = (plan: UserPlan, customizationPurchased: boolea
   isCustomizationAllowed(plan, customizationPurchased);
 
 /**
- * Master switch for the third-party cloud-sync premium paywall. ON: cloud
- * sync (WebDAV / Google Drive / S3) requires a {@link CLOUD_SYNC_PLANS} plan —
- * free users see the provider rows with a Premium badge and an upgrade route
- * instead of the config sub-pages, and a downgraded account's still-selected
- * provider is paused (never a silent fallback to Readest Cloud uploads, #4959).
- * Every gate goes through {@link isCloudSyncAllowed}, so this flag is the
- * whole toggle.
+ * User-managed cloud backends use the reader's own account and credentials.
+ * Readest Cloud quota and account checks remain separate from this switch.
  */
-export const CLOUD_SYNC_REQUIRES_PREMIUM = true;
+export const CLOUD_SYNC_REQUIRES_PREMIUM = false;
 
 /**
- * Whether third-party cloud sync is available for a plan. Falls back to the
- * {@link isCloudSyncInPlan} paywall while {@link CLOUD_SYNC_REQUIRES_PREMIUM}
- * is on; flipping the switch off ungates every plan.
+ * Whether third-party cloud sync is available. Readest Cloud uses its own
+ * account and quota checks separately.
  */
 export const isCloudSyncAllowed = (plan: UserPlan, customizationPurchased: boolean): boolean =>
   !CLOUD_SYNC_REQUIRES_PREMIUM || isCloudSyncInPlan(plan, customizationPurchased);
@@ -210,20 +202,15 @@ export const getDeviceLimit = (token: string): number | null =>
     : FREE_PLAN_DEVICE_LIMIT;
 
 /**
- * Custom translators (the user's own OpenAI-compatible LLM or DeepL key) are a
- * premium feature. Requests go straight from the device, so this is a
- * client-side gate, like the TTS cache. It reads the session token directly so
- * a reader window never sees a premium user as free while the plan loads.
+ * Custom translators use the reader's own OpenAI-compatible endpoint or DeepL
+ * key. Their requests go directly to that provider and do not use Readest
+ * service quotas.
  */
-export const isCustomTranslatorAllowed = (token: string | null | undefined): boolean =>
-  token
-    ? isCustomizationAllowed(getUserProfilePlan(token), getCustomizationPurchased(token))
-    : isSelfHosted();
+export const isCustomTranslatorAllowed = (_token: string | null | undefined): boolean => true;
 
 /**
- * Custom TTS services (the user's own OpenAI-compatible speech endpoint) are
- * premium on the same terms as custom translators: requests go straight from
- * the device, so this is a client-side gate.
+ * Custom TTS uses the reader's own OpenAI-compatible speech endpoint. Its
+ * requests go directly to that provider and do not use Readest Voice quotas.
  */
 export const isCustomTTSAllowed = isCustomTranslatorAllowed;
 

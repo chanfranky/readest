@@ -144,28 +144,27 @@ describe('custom translators in the registry and useTranslator', () => {
     expect(result.current.translator!.name.startsWith('custom:')).toBe(false);
   });
 
-  it('marks custom translators premium-only and keeps them from free users', () => {
+  it('keeps custom translators available for free accounts', () => {
     const custom = getTranslators().find((t) => t.name === 'custom:llm')!;
-    expect(custom.premiumRequired).toBe(true);
+    expect(custom.premiumRequired).toBeUndefined();
     expect(isTranslatorAvailable(custom, true, true)).toBe(true);
-    expect(isTranslatorAvailable(custom, true, false)).toBe(false);
-    expect(getTranslatorDisplayLabel(custom, true, false, (s) => s)).toBe('My LLM (Premium)');
+    expect(getTranslatorDisplayLabel(custom, true, true, (s) => s)).toBe('My LLM');
     const builtIn = getTranslators().find((t) => t.name === 'google')!;
     expect(isTranslatorAvailable(builtIn, true, false)).toBe(true);
   });
 
-  it('falls back to a built-in translator for a free user who picked a custom one', async () => {
+  it('uses the custom translator for a free user who picked it', async () => {
     auth.token = sessionToken({ plan: 'free' });
     const { result } = renderHook(() => useTranslator({ provider: 'custom:llm' }));
     await waitFor(() => expect(result.current.translator).toBeDefined());
-    expect(result.current.translator!.name.startsWith('custom:')).toBe(false);
+    expect(result.current.translator!.name).toBe('custom:llm');
   });
 
-  it('falls back to a built-in translator when signed out', async () => {
+  it('uses the custom translator when signed out', async () => {
     auth.token = null;
     const { result } = renderHook(() => useTranslator({ provider: 'custom:llm' }));
     await waitFor(() => expect(result.current.translator).toBeDefined());
-    expect(result.current.translator!.name.startsWith('custom:')).toBe(false);
+    expect(result.current.translator!.name).toBe('custom:llm');
   });
 });
 

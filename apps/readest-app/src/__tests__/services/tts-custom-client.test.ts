@@ -126,13 +126,13 @@ describe('BufferedTTSClient over custom TTS services', () => {
     expect(JSON.parse(init.body).input).toBe('Tom & Jerry ran back to the <old> camp.');
   });
 
-  it('is unavailable without premium', async () => {
+  it('is available without a Readest subscription', async () => {
     const provider = new OpenAICompatibleSpeechProvider(
       () => [service('a')],
       async () => false,
     );
     const client = new BufferedTTSClient(provider);
-    expect(await client.init()).toBe(false);
-    expect((await client.getVoices('en'))[0]!.disabled).toBe(true);
+    expect(await client.init()).toBe(true);
+    expect((await client.getVoices('en'))[0]!.disabled).toBe(false);
   });
 });
