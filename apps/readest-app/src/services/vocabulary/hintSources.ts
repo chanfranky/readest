@@ -3,7 +3,6 @@ import { BUILTIN_PROVIDER_IDS } from '@/services/dictionaries/types';
 import { lookupInContext } from '@/services/dictionaries/contextDictionary';
 import { getAITranslator } from '@/services/dictionaries/providers/contextProvider';
 import { getLLMTranslators } from '@/store/customTranslatorStore';
-import { getSignedInToken } from '@/utils/access';
 import type { VocabularyOccurrence } from './types';
 
 // Where a Word Lens hint for a saved word can come from besides typing it

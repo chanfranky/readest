@@ -58,7 +58,9 @@ const render = () => {
   } as ViewSettings);
   doc.head.append(reader);
   return (id: string) =>
-    frame.contentWindow!.getComputedStyle(doc.getElementById(id)!).fontVariantEmoji;
+    frame
+      .contentWindow!.getComputedStyle(doc.getElementById(id)!)
+      .getPropertyValue('font-variant-emoji');
 };
 
 describe('emoji presentation in book pages (#8690)', () => {

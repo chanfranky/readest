@@ -59,9 +59,10 @@ export const loadSectionSpeakers = async (
 // and two windows can have the book open. Older WebViews have no locks: there,
 // in this window.
 let writing: Promise<unknown> = Promise.resolve();
-const inTurn = (bookHash: string, write: () => Promise<void>): Promise<void> => {
+const inTurn = async (bookHash: string, write: () => Promise<void>): Promise<void> => {
   if (globalThis.navigator?.locks) {
-    return navigator.locks.request(`readest-speakers-${bookHash}`, write);
+    await navigator.locks.request(`readest-speakers-${bookHash}`, write);
+    return;
   }
   const written = writing.then(write);
   writing = written.catch(() => {});
