@@ -33,9 +33,12 @@ workflows:
         script: |
           pnpm --filter @readest/readest-app setup-vendors
 
-       - name: Build unsigned iOS IPA
+      - name: Build unsigned iOS IPA
         script: |
           export PATH="/opt/homebrew/opt/rustup/bin:$HOME/.cargo/bin:$PATH"
           cd apps/readest-app
           pnpm tauri ios init
           pnpm tauri ios build --no-sign
+
+    artifacts:
+      - apps/readest-app/src-tauri/gen/apple/build/arm64/Readest.ipa
