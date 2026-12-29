@@ -18,9 +18,8 @@ workflows:
 
       - name: Set up Rust for iOS arm64
         script: |
-          if ! command -v rustup &> /dev/null; then
-            curl --proto '=https' --tlsv1.2 -sSf https://rustup.rs | sh -s -- -y
-          fi
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install rustup
+          rustup-init -y --no-modify-path
           export PATH="$HOME/.cargo/bin:$PATH"
           echo 'export PATH="$HOME/.cargo/bin:$PATH"' >> $CM_ENV
           rustup default stable
