@@ -20,8 +20,9 @@ workflows:
         script: |
           if ! command -v rustup &> /dev/null; then
             curl --proto '=https' --tlsv1.2 -sSf https://rustup.rs | sh -s -- -y
-            source "$HOME/.cargo/env"
           fi
+          export PATH="$HOME/.cargo/bin:$PATH"
+          echo 'export PATH="$HOME/.cargo/bin:$PATH"' >> $CM_ENV
           rustup default stable
           rustup target add aarch64-apple-ios
 
